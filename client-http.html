@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Client HTTP Minimaliste - TP Chapitre 6</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            padding: 40px; 
+            line-height: 1.6;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 { color: #007bff; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        label { font-weight: bold; display: block; margin-top: 15px; }
+        textarea, input, select { 
+            width: 100%; 
+            margin: 8px 0; 
+            padding: 12px; 
+            box-sizing: border-box; 
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        pre { 
+            background: #272822; 
+            color: #f8f8f2;
+            padding: 15px; 
+            overflow-x: auto; 
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        button { 
+            margin-top: 20px;
+            padding: 12px 25px; 
+            background: #007bff; 
+            color: white; 
+            border: none; 
+            cursor: pointer; 
+            border-radius: 4px; 
+            font-size: 16px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        button:hover { background: #0056b3; }
+        .status-box { font-size: 1.1em; color: #d63384; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Testeur de Requêtes HTTP</h1>
+
+    <label for="url">URL de l'API :</label>
+    <input type="text" id="url" value="https://jsonplaceholder.typicode.com/posts/1">
+
+    <label for="method">Méthode HTTP :</label>
+    <select id="method">
+        <option value="GET">GET (Lecture)</option>
+        <option value="POST">POST (Création)</option>
+        <option value="PUT">PUT (Mise à jour)</option>
+        <option value="DELETE">DELETE (Suppression)</option>
+    </select>
+
+    <label for="body">Corps de la requête (JSON - pour POST/PUT) :</label>
+    <textarea id="body" rows="4" placeholder='{"title": "Mon article", "body": "Contenu", "userId": 1}'></textarea>
+
+    <button onclick="sendRequest()">Envoyer la requête</button>
+
+    <hr>
+
+    <h2>Réultat de la réponse</h2>
+    <p><strong>Statut :</strong> <span id="status" class="status-box">-</span></p>
+    
+    <h3>Headers :</h3>
+    <pre id="headers">Les headers s'afficheront ici...</pre>
+    
+    <h3>Corps de la réponse :</h3>
+    <pre id="body-response">Le JSON ou texte de réponse s'affichera ici...</pre>
+</div>
+
+<script>
+    async function sendRequest() {
+        const url = document.getElementById('url').value;
+        const method = document.getElementById('method').value;
+        const bodyValue = document.getElementById('body').value;
+
+        // Configuration de base de fetch
+        const options = { 
+            method: method, 
+            headers: { 'Content-Type': 'application/json' } 
+        };
+
+        // On ajoute le corps seulement si ce n'est pas un GET
+        if (method !== 'GET' && bodyValue) {
+            try {
+                options.body = bodyValue;
+            } catch (e) {
+                alert("Erreur dans le format JSON du corps");
+                return;
+            }
+        }
+
+        try {
+            const response = await fetch(url, options);
+            
+            // Affichage du code de statut (ex: 200 OK)
+            document.getElementById('status').textContent = `${response.status} ${response.statusText}`;
+
+            // Récupération et formatage des headers
+            let headersText = '';
+            response.headers.forEach((value, key) => {
+                headersText += `${key}: ${value}\n`;
+            });
+            document.getElementById('headers').textContent = headersText;
+
+            // Récupération du corps (on essaie de le formater en JSON propre)
+            const data = await response.text();
+            try {
+                const json = JSON.parse(data);
+                document.getElementById('body-response').textContent = JSON.stringify(json, null, 4);
+            } catch {
+                document.getElementById('body-response').textContent = data;
+            }
+
+        } catch (error) {
+            document.getElementById('status').textContent = `Erreur réseau ou URL invalide`;
+            document.getElementById('body-response').textContent = error.message;
+        }
+    }
+</script>
+
+</body>
+</html>
